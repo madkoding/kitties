@@ -4,3 +4,8 @@ f0d60fd09af8dfc496dcec82aa06e248bdbd06c0:.github/workflows/ci.yml:curl-auth-user
 11e3000e22f392e4e0bfdf4322b1539a3e6dfee7:internal/guard/guard_test.go:aws-access-token:16
 11e3000e22f392e4e0bfdf4322b1539a3e6dfee7:internal/guard/guard_test.go:jwt:18
 501512eb92657ca6394a8d0c11ee579ae1f59762:desktop/frontend/e2e/screens.spec.ts:generic-api-key:2443
+# Claves de ejemplo de la documentación de Twitter para firmar OAuth 1.0a (públicas, no son reales)
+579e779fe89da3f0361cc40c7ebb2e3b852a76ad:internal/connector/x_test.go:generic-api-key:19
+579e779fe89da3f0361cc40c7ebb2e3b852a76ad:internal/connector/x_test.go:generic-api-key:20
+# Token de prueba escrito a mano en el test
+0301a4294948c7e42c7861fff64d4dd862c128b0:cmd/kitties/server_test.go:generic-api-key:55
