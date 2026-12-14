@@ -27,7 +27,7 @@ ARG TARGETOS
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/kitties ./cmd/kitties
 
-FROM alpine:3.24
+FROM alpine:3.25
 # docker-cli: the gateway starts a container per kitty through the host's docker socket.
 # bash, curl, libgcc, libstdc++ and ripgrep: what Claude Code needs on Alpine, so a Claude plan
 # works here too. The page installs it with Anthropic's installer ("Install Claude Code there"),
