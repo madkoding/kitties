@@ -125,9 +125,34 @@ kitties work, not only how long they think:
    was done and the answer, each looking for one thing: what is wrong, what is missing, what could
    hurt you. One more tries to prove their findings wrong. What stands goes back to the kitty, which
    fixes it or says why it does not apply, and the result is reviewed once more (two reviews at most).
-3. **You see how it went.** While they read, the chat says *3 readers are reviewing the answer…*; under
-   the answer, *Reviewed by 3 readers*, or in amber what was left open, what changed after the last
-   review, or that no reader could finish. A review that fails never costs you the answer.
+3. **You see who did what.** While they read, *What each reader is doing* lists them in the chat; under
+   the answer, *Reviewed by 4 readers* (in amber what was left open, what changed after the last review,
+   or that no reader could finish) opens the same list. A review that fails never costs you the answer.
+
+![The readers of an answer at work: one found nothing, one has a finding, one is still reading](screenshots/88-ultracode-readers.png)
+
+The list has a row per reader: **what it looks for** (what is wrong, what is missing, what could
+hurt you, or refuting what the others found), **how it is doing** (waits its turn, reading, done, or
+why it could not finish), how long it took, the tokens it used when the provider counts them, and
+**what it found**. Under each finding is what became of it: *refuted*, with the reason, *sent back
+to the kitty*, *left open*, or *not passed on* when there were more than eight. A second review has
+its own rows, and so do the kitties that helped, with a link to their thread. In what a reader
+quotes, keys, passwords, e-mail addresses and numbers of nine digits or more show as •••. `kitties
+chat` writes the same over the answer, a line as each reader ends:
+
+```
+  · 3 readers on luna's answer: what is wrong, what is missing, what could hurt you
+  ✓ what is wrong: nothing found (4.2s, 3.1k tokens)
+  ! what is missing: 1 finding (5s, 3.2k tokens)
+      - the plan gives no date for any of its steps
+  ✓ what could hurt you: nothing found (6.1s, 3.1k tokens)
+  · another reader tries to refute 1 finding
+  ✓ refuting them: 1 of 1 refuted (3.9s, 3k tokens)
+      - refuted: the plan gives no date for any of its steps
+        because the request asks how to split the work, not when each step ends
+```
+
+To see it with no model and no key, start `kitties -demo gateway` and send `/ultracode plan the release`.
 
 It is **off** until you turn it on, and it is slower and **spends many more tokens** (a review is three
 or four more calls to the model, each with the whole record).
