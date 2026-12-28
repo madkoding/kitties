@@ -65,8 +65,9 @@ export default defineConfig({
       stdout: "ignore",
       stderr: "pipe",
     },
+    // Two previews of the same page on purpose: vite 8.4 allows one per project unless told so.
     {
-      command: "npx vite preview --host 127.0.0.1 --port 4198 --strictPort",
+      command: "npx vite preview --host 127.0.0.1 --port 4198 --strictPort --bypass-lock",
       cwd: path.resolve(here, ".."),
       url: LOGIN_PAGE,
       env: { KITTIES_GATEWAY: LOGIN_GATEWAY },
@@ -74,7 +75,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: "npx vite preview --host 127.0.0.1 --port 4199 --strictPort",
+      command: "npx vite preview --host 127.0.0.1 --port 4199 --strictPort --bypass-lock",
       cwd: path.resolve(here, ".."),
       url: PAGE,
       env: { KITTIES_GATEWAY: GATEWAY },
