@@ -27,6 +27,7 @@ var errNoThreads = errors.New("this gateway does not tell its threads apart")
 func (s *Server) threadRoutes() {
 	api := s.auth
 	s.mux.Handle("PUT /v1/chats/{id}/keep", api(s.handleKeepChat))
+	s.mux.Handle("PUT /v1/chats/{id}/ultracode", api(s.handleUltracode))
 	s.mux.Handle("GET /v1/goals/{id}/runs", api(s.handleGoalRuns))
 }
 

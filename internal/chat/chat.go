@@ -108,6 +108,10 @@ type Turn struct {
 	// Detail is the technical form of what the text says in plain words (an error as the
 	// service wrote it), for whoever asks to see technical details.
 	Detail string `json:"detail,omitempty"`
+	// Ultracode, on a message of the person, is whether it asked to be done with ultracode by
+	// itself, and Review, on an answer, how its reviews went (ultracode.go).
+	Ultracode bool    `json:"ultracode,omitempty"`
+	Review    *Review `json:"review,omitempty"`
 }
 
 // LimitRef is a limit a kitty set on itself: the mode it set (empty for a limit lifted) and the
@@ -230,6 +234,10 @@ type Session struct {
 	// Calling are the connector calls running right now for this chat: the page shows "calling
 	// Jira…" until they answer. Cleared when the gateway starts.
 	Calling []Calling `json:"calling,omitempty"`
+	// Ultracode has the kitties of the chat share each task and its answer reviewed before it is
+	// given, and Reviewing is how many readers are at it right now (ultracode.go).
+	Ultracode bool `json:"ultracode,omitempty"`
+	Reviewing int  `json:"reviewing,omitempty"`
 	// Kind is what the thread is: a chat, a goal's (a scheduled task's) or a hand-over between
 	// two kitties (kinds.go); worked out from the fields above on every save and load.
 	Kind string `json:"kind"`
@@ -383,6 +391,8 @@ type Service struct {
 	// (SetExposedTasks), nil or 0: no daily limit; exposedDay counts them per chat, for the day.
 	exposedTasks func(chatID string) int
 	exposedDay   map[string]dayCount
+	// ultraDefault says whether new chats start with ultracode (ultracode.go); nil: they do not.
+	ultraDefault func() bool
 }
 
 // Reporter hears how a goal's run ended.
@@ -689,7 +699,7 @@ func (s *Service) load() error {
 		refreshKitties(&sess)
 		refreshKind(&sess)
 		sess.ExpiresAt, sess.Shown = time.Time{}, false
-		sess.Helping, sess.Calling = nil, nil // nobody is still at work after a restart
+		sess.Helping, sess.Calling, sess.Reviewing = nil, nil, 0 // nobody is still at work after a restart
 		s.sessions[sess.ID] = &sess
 	}
 	return nil
@@ -713,8 +723,13 @@ func (s *Service) save(sess *Session) error {
 	return os.Rename(path+".tmp", path)
 }
 
-// Create opens a session with the given kitties (ids or names).
+// Create opens a chat of the person's with the given kitties (ids or names).
 func (s *Service) Create(title string, members []string) (*Session, error) {
+	return s.create(title, members, s.ultraDefault != nil && s.ultraDefault())
+}
+
+// create opens a session: a chat, or a thread of the kitties' own, which never has ultracode.
+func (s *Service) create(title string, members []string, ultracode bool) (*Session, error) {
 	if len(members) == 0 {
 		return nil, errors.New("a chat needs at least one kitty")
 	}
@@ -740,7 +755,7 @@ func (s *Service) Create(title string, members []string) (*Session, error) {
 		title = strings.Join(names, ", ")
 	}
 	now := s.now()
-	sess := &Session{ID: s.newID(), Title: title, Members: ids, Turns: []Turn{}, CreatedAt: now, UpdatedAt: now}
+	sess := &Session{ID: s.newID(), Title: title, Members: ids, Turns: []Turn{}, CreatedAt: now, UpdatedAt: now, Ultracode: ultracode}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sessions[sess.ID] = sess
@@ -993,7 +1008,8 @@ func (s *Service) sendFrom(ctx context.Context, id, from, fromID, sender, text s
 		s.mu.Unlock()
 		return nil, err
 	}
-	sess.Turns = append(sess.Turns, Turn{At: s.now(), From: from, Kitty: fromID, Sender: sender, Text: text, Attachments: metas})
+	sess.Turns = append(sess.Turns, Turn{At: s.now(), From: from, Kitty: fromID, Sender: sender, Text: text, Attachments: metas,
+		Ultracode: asksUltracode(ctx, from, sender) && takesUltracode(sess)})
 	sess.UpdatedAt = s.now()
 	members := append([]string(nil), sess.Members...)
 	goal := sess.Goal
@@ -1192,6 +1208,10 @@ type pendingTask struct {
 	// pre are the outcomes of the batch's connector and library actions, already run in the
 	// call that answered the person, by their index in actions.
 	pre map[int]outcome
+	// ultra is the turn's ultracode, nil without it.
+	ultra *ultra
+	// draft is the answer a review sent back before the kitty went to its desktop, if any.
+	draft string
 }
 
 // speaksTools reports whether the kitty's calls go as native tool calls with this brain.
@@ -1269,6 +1289,8 @@ func (s *Service) answer(ctx context.Context, id string, k *kitty.Kitty, members
 		system += s.memoryPrompt(k, sess)
 	}
 	system += s.limitPrompt(allowed)
+	u := s.ultraFor(sess)
+	system += s.ultraPrompt(u, k)
 	system += descriptionPrompt(sess) + s.sendersPrompt(sess) + etiquettePrompt(sess) + proposePrompt(sess)
 	window := sess.Turns[min(sess.SummaryUpTo, len(sess.Turns)):]
 	if from := s.goldfishFrom(sess, k); from >= 0 {
@@ -1298,13 +1320,19 @@ func (s *Service) answer(ctx context.Context, id string, k *kitty.Kitty, members
 		}
 	}
 	refusedTasks := 0 // turns of this answer whose task was refused (no tasks left today)
+	draft := ""       // the answer a review sent back: it stands if the kitty cannot go on
 	for round := 0; round < rounds; round++ {
 		capped = round == rounds-1
-		if err := s.overTokens(k); err != nil {
-			return Turn{}, nil, err
+		err := s.overTokens(k)
+		var reply provider.Reply
+		if err == nil {
+			reply, err = ask(ctx, brain, native, s.withMachine(messages, k), tools)
 		}
-		reply, err := ask(ctx, brain, native, s.withMachine(messages, k), tools)
 		if err != nil {
+			if draft != "" && ctx.Err() == nil {
+				capped = false
+				break
+			}
 			return Turn{}, nil, err
 		}
 		s.spendTokens(k, reply.Usage)
@@ -1336,6 +1364,19 @@ func (s *Service) answer(ctx context.Context, id string, k *kitty.Kitty, members
 		}
 		actions = kept
 		if len(actions) == 0 {
+			if text != "" {
+				note := ""
+				if !capped {
+					note = s.reviewAnswer(ctx, id, k, brain, u, text, turn)
+					turn.Usage = turn.Usage.Add(u.takeSpent())
+				}
+				if note != "" {
+					draft, parts = text, parts[:len(parts)-1]
+					messages = append(messages, provider.Message{Role: "assistant", Content: reply.Content}, provider.Message{Role: "user", Content: note})
+					continue
+				}
+				draft = ""
+			}
 			capped = false
 			break
 		}
@@ -1371,16 +1412,20 @@ func (s *Service) answer(ctx context.Context, id string, k *kitty.Kitty, members
 			turn.At = s.now()
 			turn.Text = s.filterExposed(id, strings.TrimSpace(strings.Join(parts, "\n\n")))
 			turn.Working = true
-			return turn, &pendingTask{brain: brain, messages: messages, tools: tools, native: native, reply: reply, text: reply.Content, actions: actions, allowed: allowed, pre: pre}, nil
+			return turn, &pendingTask{brain: brain, messages: messages, tools: tools, native: native, reply: reply, text: reply.Content, actions: actions, allowed: allowed, pre: pre, ultra: u, draft: draft}, nil
 		}
 		outs := s.runNonDesktop(ctx, id, actions, k, allowed, &turn)
 		messages = append(messages, feedback(native, reply, reply.Content, outs, nil)...)
+	}
+	if draft != "" {
+		parts = append(parts, draft)
 	}
 	if capped {
 		// The rounds ran out with work still asked for: say so rather than end as if it were done.
 		parts = append(parts, fmt.Sprintf("(%s paused after %d rounds with work left: say \"continue\" and it goes on)", k.Name, rounds))
 	}
 	turn.At = s.now()
+	turn.Review = u.result()
 	turn.Text = strings.TrimSpace(strings.Join(parts, "\n\n"))
 	if turn.Text == "" {
 		turn.Text = "(" + k.Name + " had nothing to add)"
@@ -1522,6 +1567,8 @@ type taskState struct {
 	detail string
 	// parked is whether it stopped on the kitty's day's tokens.
 	parked bool
+	// draft is the answer a review sent back: it stands if the kitty cannot go on (ultracode.go).
+	draft string
 }
 
 // runTask drives a desktop task to its end within the kitty's limits: rounds of actions, a
@@ -1535,7 +1582,7 @@ func (s *Service) runTask(ctx context.Context, id string, index int, k *kitty.Ki
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(limits.MaxSeconds)*time.Second)
 		defer cancel()
 	}
-	st := &taskState{messages: p.messages, actions: p.actions, reply: p.reply, replyText: p.text, pre: p.pre, tokens: p.reply.Usage.Counted()}
+	st := &taskState{messages: p.messages, actions: p.actions, reply: p.reply, replyText: p.text, pre: p.pre, tokens: p.reply.Usage.Counted(), draft: p.draft}
 	fail, retryable := "", false
 	for attempt := 0; ; attempt++ {
 		fail, retryable = s.attempt(ctx, id, index, k, p, st, limits)
@@ -1549,6 +1596,17 @@ func (s *Service) runTask(ctx context.Context, id string, index int, k *kitty.Ki
 	}
 	if st.final != "" {
 		st.parts = append(st.parts, st.final)
+	}
+	if st.draft != "" {
+		// The work was done and only what its review found was left: the work stands, and that stays
+		// open.
+		st.parts = append(st.parts, st.draft)
+		if !errors.Is(ctx.Err(), context.Canceled) {
+			fail = ""
+		}
+	}
+	if r := p.ultra.result(); r != nil {
+		s.edit(id, index, func(t *Turn) { t.Review = r })
 	}
 	result, needsHelp := "done", false
 	if fail != "" {
@@ -1726,7 +1784,15 @@ func (s *Service) attempt(ctx context.Context, id string, index int, k *kitty.Ki
 		}
 		st.pre = nil
 		if done {
-			return "", false
+			note := s.reviewTask(ctx, id, index, k, p, st, st.final, limits)
+			if note == "" {
+				return "", false
+			}
+			// The review answers the call in place of "finished": the kitty goes on from it.
+			outs[len(outs)-1].text, st.final = note, ""
+			for _, a := range st.actions[len(outs):] {
+				outs = append(outs, outcome{action: a, err: "not run: the task had ended"})
+			}
 		}
 		if ctx.Err() != nil {
 			return stopReason(ctx, limits), false
@@ -1783,7 +1849,15 @@ func (s *Service) attempt(ctx context.Context, id string, index int, k *kitty.Ki
 			st.parts = append(st.parts, text)
 		}
 		if len(st.actions) == 0 {
-			return "", false
+			note := ""
+			if text != "" {
+				note = s.reviewTask(ctx, id, index, k, p, st, text, limits)
+			}
+			if note == "" {
+				return "", false
+			}
+			st.parts = st.parts[:len(st.parts)-1]
+			st.messages = append(st.messages, provider.Message{Role: "assistant", Content: st.replyText}, provider.Message{Role: "user", Content: note})
 		}
 	}
 }

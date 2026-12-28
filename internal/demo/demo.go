@@ -59,6 +59,9 @@ func (b *Brain) Complete(_ context.Context, messages []provider.Message) (provid
 	lower := strings.ToLower(last)
 	usage := provider.Usage{Input: len(system) / 4, Output: 40}
 	switch {
+	case strings.Contains(system, "You review work another assistant did"):
+		// A reader of ultracode: the canned answers have nothing to fix.
+		return provider.Reply{Content: "NONE", Usage: usage}, nil
 	case strings.Contains(system, "You keep the memory of a kitty"):
 		// The kitty consolidates what it learned: the corrections and likes it was given, as notes.
 		return provider.Reply{Content: distilled(last), Usage: usage}, nil
