@@ -101,6 +101,7 @@ autonomy:                        # Settings → Preferences → Working on their
   parallel_handovers: 4          # hand-overs of one reply that run at the same time (1 to 16); off: one at a time
   lead_summary: "18:00"          # the lead sums its Reports thread up every day at this time; empty: never
   handover_keep: 72h             # how long a thread between two kitties stays after its hand-over ended (1h to 2160h); off: always
+  ultracode: off                 # on: new chats start with ultracode (below), for many more tokens; off (default)
 kitties:
   - name: mimi
     backup: luna                 # takes over what mimi gives up on
@@ -112,6 +113,40 @@ kitties:
       - title: Triage new issues
         on: [github]             # the github connector's inbound_secret signs the hook
 ```
+
+## Ultracode: more eyes on a task
+
+For work where being right matters more than being quick, turn **ultracode** on. It changes how the
+kitties work, not only how long they think:
+
+1. **The work is shared.** The kitty splits the task among the kitties that can take a piece, several
+   at the same time (`parallel_handovers`), and has what matters checked by one that did not do it.
+2. **The answer is reviewed before you get it.** Three readers go over the request, the record of what
+   was done and the answer, each looking for one thing: what is wrong, what is missing, what could
+   hurt you. One more tries to prove their findings wrong. What stands goes back to the kitty, which
+   fixes it or says why it does not apply, and the result is reviewed once more (two reviews at most).
+3. **You see how it went.** While they read, the chat says *3 readers are reviewing the answer…*; under
+   the answer, *Reviewed by 3 readers*, or in amber what was left open, what changed after the last
+   review, or that no reader could finish. A review that fails never costs you the answer.
+
+It is **off** until you turn it on, and it is slower and **spends many more tokens** (a review is three
+or four more calls to the model, each with the whole record).
+
+- **In a chat:** the sparkles in its header, or `/ultracode on` and `/ultracode off` where you write
+  (in `kitties chat` too). With it on, the answers that did something are reviewed; small talk is not.
+- **For one message:** open it with `/ultracode`, or write the word ultracode in it (in backticks it
+  does not count). That answer is always reviewed.
+- **For new chats:** *Settings → Preferences → Working on their own → Start new chats with ultracode*,
+  or `autonomy.ultracode: on`.
+- **API and MCP:** `PUT /v1/chats/{id}/ultracode` `{"on": true}`; `chat_ultracode`. The word in a
+  message sent through MCP, or in what a kitty, a service or somebody else writes, turns nothing on.
+
+A reader is a fresh call to the kitty's own model (its fallback too), with no tools and none of the
+conversation: a kitty that works alone is reviewed too, any provider will do, and nothing leaves for a
+model the chat did not already use. Ultracode widens nothing: approvals, action limits, guardrails and
+the depth of hand-overs stay as they were, and what it spends counts in the kitty's limits per task and
+per day (over the day's budget nobody reviews, and the answer says so). Chats with other people,
+scheduled tasks and the threads between two kitties never run with it.
 
 ## The lead kitty
 
