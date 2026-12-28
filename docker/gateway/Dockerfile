@@ -33,7 +33,9 @@ FROM alpine:3.25
 # works here too. The page installs it with Anthropic's installer ("Install Claude Code there"),
 # into HOME, which lives in the data volume: claude and its login outlive an image update, and
 # the image stays small (claude itself is a ~300 MB program).
-RUN apk add --no-cache docker-cli ca-certificates tzdata bash curl libgcc libstdc++ ripgrep \
+# The upgrade first: Alpine publishes its security fixes before the base image is built again.
+RUN apk upgrade --no-cache \
+ && apk add --no-cache docker-cli ca-certificates tzdata bash curl libgcc libstdc++ ripgrep \
  && adduser -D -u 10001 kitties
 COPY --from=binary /out/kitties /usr/local/bin/kitties
 ENV KITTIES_DATA_DIR=/var/lib/kitties \
