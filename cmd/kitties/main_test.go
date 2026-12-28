@@ -308,6 +308,13 @@ func TestFleetCommands(t *testing.T) {
 	if code, _, _ := exec(t, "", "-config", cfg, "chat"); code != 1 {
 		t.Error("chat usage")
 	}
+	// Ultracode: for the chat, and for one message.
+	in = "/ultracode\n/ultracode off\n/ultracode on\n/ultracode off\n/ultracode say hi\nhi\n/quit\n"
+	code, out, _ = exec(t, in, "-config", cfg, "chat", "brain")
+	if code != 0 || strings.Count(out, "ultracode is on in this chat") != 2 || strings.Count(out, "ultracode is off in this chat") != 2 ||
+		strings.Count(out, "brain: hello there") != 2 || strings.Count(out, "[ultracode: reviewed by 3 readers]") != 1 {
+		t.Errorf("ultracode: %d %s", code, out)
+	}
 	// With no name, the chat is with the lead.
 	if code, _, _ := exec(t, "", "-config", cfg, "lead", "brain"); code != 0 {
 		t.Error("lead brain")

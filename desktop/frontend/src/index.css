@@ -1595,6 +1595,19 @@ html[data-motion="off"] .cat-spark {
   border-color: rgb(255 191 71 / 0.6);
   box-shadow: 0 0 0 1px rgb(255 191 71 / 0.25);
 }
+.review-warn {
+  border-color: var(--c-amber);
+}
+.review-open > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.review-open > ul {
+  margin: 0.375rem 0 0 1.5rem;
+  list-style: disc;
+  font-size: 0.8125rem;
+  color: var(--t2);
+}
 .help-line.asked-lead {
   color: var(--accent);
 }

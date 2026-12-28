@@ -332,6 +332,11 @@ export interface Turn {
   // looks is how the kitty saw its work: screenshots sent to the model, and answers it read as
   // text instead, each with about what it weighed in tokens.
   looks?: { shots?: number; shot_tokens?: number; reads?: number; read_tokens?: number };
+  // ultracode says the message asked for it; review is how the reviews of this answer went: the
+  // readers that went over it, what they found that was left as it is, and whether the work changed
+  // after the last one (late) or none could finish (missed).
+  ultracode?: boolean;
+  review?: { readers: number; open?: string[]; late?: boolean; missed?: boolean };
 }
 
 export interface Session {
@@ -373,6 +378,10 @@ export interface Session {
   helping?: Helper[];
   // calling are the connector calls running right now for this chat ("calling Jira…").
   calling?: Calling[];
+  // ultracode has the kitties of the chat share each task and their answers reviewed; reviewing is
+  // how many readers are at work on an answer right now.
+  ultracode?: boolean;
+  reviewing?: number;
   // dismissed are delegates the person took off the chat.
   dismissed?: string[];
   // kind is what the thread is: a chat, a scheduled task's (goal) or a hand-over between two
@@ -622,6 +631,7 @@ export interface SettingsView {
     parallel_handovers?: string;
     handover_keep?: string;
     lead_summary?: string;
+    ultracode?: string;
   };
   accounts: Account[];
   // oauth_ready are the services a connection signs in to without an app of the person's own.
@@ -1281,6 +1291,9 @@ export const api = {
   // keepChat keeps a hand-over thread (it stays, among the chats) or lets it go again.
   keepChat: (id: string, keep: boolean) =>
     request<{ chat: Session }>("PUT", `/v1/chats/${id}/keep`, { keep }).then((r) => r.chat),
+  // setUltracode turns ultracode on or off in a chat (src/ultracode.ts).
+  setUltracode: (id: string, on: boolean) =>
+    request<{ chat: Session }>("PUT", `/v1/chats/${id}/ultracode`, { on }).then((r) => r.chat),
   approvals: (status = "") =>
     request<{ approvals: Approval[] }>(
       "GET",
@@ -1353,6 +1366,7 @@ export const api = {
     parallel_handovers?: string;
     handover_keep?: string;
     lead_summary?: string;
+    ultracode?: string;
   }) => request<SettingsView>("PUT", "/v1/settings/autonomy", a),
   testNotify: (connector = "") =>
     request<{ ok: boolean; error?: string }>("POST", "/v1/settings/notify/test", { connector }),

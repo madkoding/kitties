@@ -120,7 +120,7 @@ signs in again.
 | `kitty_remove` | delete a kitty; needs `confirm: true` |
 | `kitty_screenshot` | its desktop as a picture |
 | `kitty_exec` | a command in its container (only with `allow_exec`) |
-| `chat_create`, `chat_list`, `chat_get`, `chat_keep` | threads (`chat_create` with no members opens one with the lead kitty); `chat_get` returns the last turns; `chat_list` gives each thread's `kind` and short `gist`, with secrets masked: by default the person's chats, `kind` `goal`, `handover` or `all` for the others; `chat_keep` keeps a hand-over thread (or lets it go) |
+| `chat_create`, `chat_list`, `chat_get`, `chat_keep`, `chat_ultracode` | threads (`chat_create` with no members opens one with the lead kitty); `chat_get` returns the last turns; `chat_list` gives each thread's `kind` and short `gist`, with secrets masked: by default the person's chats, `kind` `goal`, `handover` or `all` for the others; `chat_keep` keeps a hand-over thread (or lets it go); `chat_ultracode` turns [ultracode](AUTONOMY.md#ultracode-more-eyes-on-a-task) on or off in a chat |
 | `chat_send`, `chat_cancel` | give a task and read the answer; stop it |
 | `chat_update`, `chat_delete` | rename a thread or change its `description`, the base its kitties work from on every turn; delete it (`confirm: true`) |
 | `chat_suggest` | one of the thread's kitties reads it all and proposes a title and a description; `apply: true` saves them |

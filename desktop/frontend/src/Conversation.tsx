@@ -8,6 +8,7 @@ import { actionLabel, plainError } from "./friendly";
 import { gatewayText } from "./gatewayText";
 import { t } from "./i18n";
 import { splitQuote } from "./quote";
+import { ReviewNote } from "./UltracodeSwitch";
 import { useAllSteps, useTechDetails } from "./prefs";
 import PixelCat, { type Mood } from "./PixelCat";
 import ConnectorLogo from "./ConnectorLogo";
@@ -874,6 +875,7 @@ function TurnCard({
       )}
       {turn.kitty &&
         turn.limits?.map((l, i) => <LimitNote key={i} kitty={turn.kitty!} limit={l} />)}
+      {turn.review && !turn.working && <ReviewNote review={turn.review} />}
       {tech && turn.detail && (
         <pre class="tech-detail" data-testid="turn-detail">
           {turn.detail}
@@ -1228,7 +1230,10 @@ export default function Conversation({
           {session.helping && session.helping.length > 0 && (
             <Helping helping={session.helping} kitties={byId} />
           )}
-          {(pending || waiting || (session.calling?.length ?? 0) > 0) && (
+          {(pending ||
+            waiting ||
+            (session.calling?.length ?? 0) > 0 ||
+            (session.reviewing ?? 0) > 0) && (
             <>
               <div class="flex items-end gap-2 px-2 mt-2" data-testid="thinking">
                 {session.members.map((id) => {
@@ -1251,7 +1256,14 @@ export default function Conversation({
                   </span>
                 ) : (
                   <span class="working-line !mt-0">
-                    <span class="spinner" /> {t("thinking…")}
+                    <span class="spinner" />{" "}
+                    {session.reviewing ? (
+                      <span data-testid="reviewing">
+                        {t("{n} readers are reviewing the answer…", { n: session.reviewing })}
+                      </span>
+                    ) : (
+                      t("thinking…")
+                    )}
                   </span>
                 )}
               </div>
