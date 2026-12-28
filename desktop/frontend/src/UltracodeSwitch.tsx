@@ -1,6 +1,7 @@
-import type { Session, Turn } from "./api";
+import type { Delegation, Session, Turn } from "./api";
 import { t } from "./i18n";
 import { IconSparkles } from "./icons";
+import ReadersPanel from "./Readers";
 import { reviewState } from "./ultracode";
 
 // The price is said wherever ultracode is turned on.
@@ -49,9 +50,15 @@ const REVIEW = {
   missed: () => t("Not reviewed: no reader could finish"),
 };
 
-// ReviewNote is how the reviews of an answer went (ultracode): one line, with the findings that
-// were left as they are folded under it.
-export function ReviewNote({ review }: { review: NonNullable<Turn["review"]> }) {
+// ReviewNote is how the reviews of an answer went (ultracode): one line, with what each reader did
+// folded under it (an answer from before that was kept has only the findings left as they are).
+export function ReviewNote({
+  review,
+  helped,
+}: {
+  review: NonNullable<Turn["review"]>;
+  helped?: Delegation[];
+}) {
   const state = reviewState(review);
   const head = (
     <>
@@ -60,7 +67,8 @@ export function ReviewNote({ review }: { review: NonNullable<Turn["review"]> }) 
     </>
   );
   const cls = `limit-note${state === "done" ? "" : " review-warn"}`;
-  if (!review.open?.length) {
+  const log = review.log ?? [];
+  if (!review.open?.length && log.length === 0) {
     return (
       <div class={cls} data-testid="review-note">
         {head}
@@ -69,12 +77,18 @@ export function ReviewNote({ review }: { review: NonNullable<Turn["review"]> }) 
   }
   return (
     <details class="review-open" data-testid="review-note">
-      <summary class={cls}>{head}</summary>
-      <ul>
-        {review.open.map((f, i) => (
-          <li key={i}>{f}</li>
-        ))}
-      </ul>
+      <summary class={cls} title={t("Show what each reader did")}>
+        {head}
+      </summary>
+      {log.length > 0 ? (
+        <ReadersPanel readers={log} review={review} helped={helped} />
+      ) : (
+        <ul>
+          {review.open!.map((f, i) => (
+            <li key={i}>{f}</li>
+          ))}
+        </ul>
+      )}
     </details>
   );
 }

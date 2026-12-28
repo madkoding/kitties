@@ -40,6 +40,19 @@ func TestBrain(t *testing.T) {
 	if got := ask(t, b, "You review work another assistant did.", "THE REQUEST:\nopen the plan"); got != "NONE" {
 		t.Error("a reader of ultracode has nothing to report: " + got)
 	}
+	if got := ask(t, b, "You review work another assistant did. Look ONLY for what is missing: go through it", "THE REQUEST:\nplan the launch"); !strings.HasPrefix(got, "FINDING: ") {
+		t.Error("the reader of what is missing finds something in a plan: " + got)
+	}
+	if got := ask(t, b, "Reviewers reported the numbered findings below", "THE FINDINGS:\n1. no date"); !strings.HasPrefix(got, "1 FALLS") {
+		t.Error("what it found falls: " + got)
+	}
+	stopped, stop := context.WithCancel(context.Background())
+	stop()
+	for _, look := range []string{"what is wrong: facts", "what could hurt the person"} {
+		if got := review(stopped, "Look ONLY for "+look, "the launch plan"); got != "NONE" {
+			t.Errorf("%s: %s", look, got)
+		}
+	}
 	// With a connector listed, a request to post goes through it; the answer reads the result.
 	withSlack := "You are Mimi, a kitty.\nYou can use these external services by writing a line of the form @connector <name> <json arguments> on its own; the result comes back to you as a message:\n- team-slack: posts to #launch\n- wiki: the team wiki\n"
 	if got := ask(t, b, withSlack, "[Pat]: please post the announcement"); !strings.Contains(got, `@connector team-slack {"text":`) {

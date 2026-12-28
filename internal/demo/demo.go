@@ -39,7 +39,7 @@ func (b *Brain) Describe() string { return "demo/scripted" }
 
 // Complete implements provider.Client: a canned conversation, with a three-round desktop task
 // whenever the person asks to open something and the kitty has a desktop.
-func (b *Brain) Complete(_ context.Context, messages []provider.Message) (provider.Reply, error) {
+func (b *Brain) Complete(ctx context.Context, messages []provider.Message) (provider.Reply, error) {
 	system, last, name := "", "", "Kitty"
 	for _, m := range messages {
 		if m.Role == "system" {
@@ -60,8 +60,10 @@ func (b *Brain) Complete(_ context.Context, messages []provider.Message) (provid
 	usage := provider.Usage{Input: len(system) / 4, Output: 40}
 	switch {
 	case strings.Contains(system, "You review work another assistant did"):
-		// A reader of ultracode: the canned answers have nothing to fix.
-		return provider.Reply{Content: "NONE", Usage: usage}, nil
+		return provider.Reply{Content: review(ctx, system, lower), Usage: usage}, nil
+	case strings.Contains(system, "Reviewers reported the numbered findings"):
+		pause(ctx, 900*time.Millisecond)
+		return provider.Reply{Content: "1 FALLS: the request asks how to split the work, not when each step ends", Usage: usage}, nil
 	case strings.Contains(system, "You keep the memory of a kitty"):
 		// The kitty consolidates what it learned: the corrections and likes it was given, as notes.
 		return provider.Reply{Content: distilled(last), Usage: usage}, nil
@@ -151,6 +153,31 @@ func (b *Brain) Complete(_ context.Context, messages []provider.Message) (provid
 			"@skill read report-findings\n@artifact save {\"name\": \"launch-plan.md\", \"content\": \"# Launch plan\\n\\n1. Research the options and note the trade-offs.\\n2. Draft the proposal with the numbers behind each choice.\\n3. Review it together before sending.\"}", Usage: usage}, nil
 	default:
 		return provider.Reply{Content: fmt.Sprintf("Good question. In short: %s. Tell me if you want me to dig deeper or try it on my desktop.", summarise(last)), Usage: usage}, nil
+	}
+}
+
+// review is a reader of ultracode. The canned answers have nothing to fix: the one that looks for
+// what is missing finds something in a plan, which falls when another tries to refute it, so the
+// whole review can be seen. Each takes a moment of its own, as a model would.
+func review(ctx context.Context, system, lower string) string {
+	switch {
+	case strings.Contains(system, "what is wrong:"):
+		pause(ctx, 700*time.Millisecond)
+	case strings.Contains(system, "what is missing:"):
+		pause(ctx, 1100*time.Millisecond)
+		if strings.Contains(lower, "plan") {
+			return "FINDING: the plan gives no date for any of its steps"
+		}
+	case strings.Contains(system, "what could hurt"):
+		pause(ctx, 1500*time.Millisecond)
+	}
+	return "NONE"
+}
+
+func pause(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
 	}
 }
 

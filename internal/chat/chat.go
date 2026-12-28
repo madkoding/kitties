@@ -235,9 +235,11 @@ type Session struct {
 	// Jira…" until they answer. Cleared when the gateway starts.
 	Calling []Calling `json:"calling,omitempty"`
 	// Ultracode has the kitties of the chat share each task and its answer reviewed before it is
-	// given, and Reviewing is how many readers are at it right now (ultracode.go).
-	Ultracode bool `json:"ultracode,omitempty"`
-	Reviewing int  `json:"reviewing,omitempty"`
+	// given, and Reviewing is how many readers are at it right now (ultracode.go). Readers is what
+	// each did on the answer being worked on, until its turn keeps them (readers.go).
+	Ultracode bool     `json:"ultracode,omitempty"`
+	Reviewing int      `json:"reviewing,omitempty"`
+	Readers   []Reader `json:"readers,omitempty"`
 	// Kind is what the thread is: a chat, a goal's (a scheduled task's) or a hand-over between
 	// two kitties (kinds.go); worked out from the fields above on every save and load.
 	Kind string `json:"kind"`
@@ -699,7 +701,7 @@ func (s *Service) load() error {
 		refreshKitties(&sess)
 		refreshKind(&sess)
 		sess.ExpiresAt, sess.Shown = time.Time{}, false
-		sess.Helping, sess.Calling, sess.Reviewing = nil, nil, 0 // nobody is still at work after a restart
+		sess.Helping, sess.Calling, sess.Reviewing, sess.Readers = nil, nil, 0, nil // nobody is still at work after a restart
 		s.sessions[sess.ID] = &sess
 	}
 	return nil
@@ -903,7 +905,7 @@ func (s *Service) List() []*Session {
 	out := make([]*Session, 0, len(s.sessions))
 	for _, sess := range s.sessions {
 		c := *sess
-		c.Turns = nil
+		c.Turns, c.Readers = nil, nil // what is said in the chat stays in it
 		c.Help = sess.NeedsHelp()
 		c.ExpiresAt = s.expiresAt(sess)
 		c.Shown = sess.Listed()
@@ -1045,6 +1047,9 @@ func (s *Service) sendFrom(ctx context.Context, id, from, fromID, sender, text s
 		}
 		s.mu.Lock()
 		sess.Turns = append(sess.Turns, turn)
+		if pending == nil {
+			sess.Readers, sess.Reviewing = nil, 0 // the turn has them
+		}
 		index := len(sess.Turns) - 1
 		sess.UpdatedAt = s.now()
 		saveErr := s.save(sess)
@@ -1446,6 +1451,7 @@ func (s *Service) startTask(id string, index int, k *kitty.Kitty, p *pendingTask
 		defer s.wg.Done()
 		defer cancel()
 		s.runTask(ctx, id, index, k, p)
+		s.dropReaders(id)
 		s.mu.Lock()
 		delete(s.tasks, id)
 		s.mu.Unlock()

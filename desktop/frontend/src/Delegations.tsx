@@ -4,6 +4,7 @@ import { Markdown } from "./ArtifactReader";
 import { gatewayText } from "./gatewayText";
 import { t } from "./i18n";
 import PixelCat from "./PixelCat";
+import { Elapsed } from "./Readers";
 
 // THE KITTIES A TURN HANDED WORK TO.
 //
@@ -135,7 +136,8 @@ export function Helping({ helping, kitties }: { helping: Helper[]; kitties: Map<
               {t("{from} asked: {task}", { from: h.from, task: h.task })}
             </div>
             <div class="working-line !mt-0">
-              <span class="spinner" /> {t("{name} is working on it…", { name: h.kitty })}
+              <span class="spinner" /> {t("{name} is working on it…", { name: h.kitty })}{" "}
+              <Elapsed since={h.since} />
             </div>
             <a class="delegate-open" href={`#chat/${h.chat}`}>
               {t("Follow it in the thread between {from} and {name}", {

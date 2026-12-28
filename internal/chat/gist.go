@@ -71,7 +71,10 @@ func Gist(text string) string {
 // Redact masks what looks like a secret or a person's details in a text: keys and tokens,
 // passwords and codes said with their name, e-mail addresses, long numbers (cards, phones,
 // accounts) and the path and query of links, which keep only their host.
-func Redact(text string) string {
+func Redact(text string) string { return redact(text, 6) }
+
+// redact is Redact with the digits from which a number is a long one.
+func redact(text string, long int) string {
 	text = gistURL.ReplaceAllString(text, "$1")
 	text = gistEmail.ReplaceAllString(text, mask)
 	text = gistBearer.ReplaceAllString(text, "$1 "+mask)
@@ -92,7 +95,7 @@ func Redact(text string) string {
 				digits++
 			}
 		}
-		if digits < 6 || gistDate.MatchString(s) {
+		if digits < long || gistDate.MatchString(s) {
 			return s
 		}
 		return mask

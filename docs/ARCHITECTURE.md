@@ -255,7 +255,11 @@ delegates), recomputed on every save and load (a chat saved before the field get
 from its turns). The page, `GET /v1/chats` and the MCP `chat_list` read it: more than one kitty
 makes the chat a group (`Session.Crew`), while `Session.Group` still says whether several answer.
 While a delegate works, `Session.Helping` lists it (cleared on start-up) and the chat's watchers get a
-`helping` event at the start and the end, so the page reads the chat again. `Delegation.Result` keeps
+`helping` event at the start and the end, so the page reads the chat again. The readers of an
+ultracode review go the same way (`internal/chat/readers.go`): `Session.Readers` has each one while the
+kitty works, with a `helping` event at every change, and `Review.Log` keeps them on the turn. What they
+say is masked (`shown`, the rules of `Redact`) before it is kept; only the kitty that fixes it gets it whole.
+`Delegation.Result` keeps
 the first 300 bytes; `Delegation.Answer` the whole answer (up to 20,000 characters) when it was longer.
 `DELETE /v1/chats/{id}/members/{kitty}` on a delegate dismisses it (`Session.Dismissed`: its old
 hand-overs no longer count) until a new hand-over brings it back. The `delegated` notices of a chat

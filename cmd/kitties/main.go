@@ -1143,7 +1143,10 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 		if asked {
 			msgCtx = chat.WithUltracode(ctx)
 		}
+		log := &crewLog{w: a.out}
+		stop := a.watchCrew(sess.ID, log)
 		turns, err := a.chats.SendFiles(msgCtx, sess.ID, text, files)
+		stop()
 		files = nil
 		if err != nil {
 			fmt.Fprintf(a.err, "kitties: %v\n", err)
@@ -1154,6 +1157,7 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 		}
 		working := false
 		for _, t := range turns {
+			log.ended(t)
 			fmt.Fprintf(a.out, "\n%s: %s\n", t.From, t.Text)
 			for _, c := range t.Calls {
 				if c.Err != "" {
@@ -1162,18 +1166,21 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 					fmt.Fprintf(a.out, "  [%s: done]\n", c.Name)
 				}
 			}
+			if !t.Working {
+				printHelp(a.out, t.Delegations)
+			}
 			printReview(a.out, t.Review)
 			working = working || t.Working
 		}
 		if working {
-			a.followTask(ctx, sess.ID)
+			a.followTask(ctx, sess.ID, log)
 		}
 		fmt.Fprintln(a.out)
 	}
 }
 
 // followTask prints the steps of a desktop task as they happen, until the kitty is done.
-func (a *app) followTask(ctx context.Context, id string) {
+func (a *app) followTask(ctx context.Context, id string, log *crewLog) {
 	fmt.Fprintln(a.out, "  (working on the desktop; ctrl+c cancels)")
 	shown := map[int]int{}
 	finished := map[int]bool{}
@@ -1221,13 +1228,16 @@ func (a *app) followTask(ctx context.Context, id string) {
 			}
 			// Finished: print the final words of a task once, then forget the turn.
 			if shown[i] > 0 {
+				log.ended(t)
 				if idx := strings.LastIndex(t.Text, "\n\n"); idx >= 0 {
 					fmt.Fprintf(a.out, "\n%s: %s\n", t.From, t.Text[idx+2:])
 				}
+				printHelp(a.out, t.Delegations)
 				printReview(a.out, t.Review)
 			}
 			finished[i] = true
 		}
+		log.show(sess.Readers, sess.Helping)
 		if !working {
 			return
 		}
