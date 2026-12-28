@@ -108,3 +108,15 @@ func TestHandOverKeepSetting(t *testing.T) {
 		}
 	}
 }
+
+func TestUltracodeSetting(t *testing.T) {
+	for v, want := range map[string]bool{"": false, "off": false, "false": false, "on": true, " On ": true, "true": true} {
+		a := Autonomy{Ultracode: v}
+		if err := a.Validate(); err != nil || a.UltracodeOn() != want {
+			t.Errorf("%q: %v %v", v, err, a.UltracodeOn())
+		}
+	}
+	if err := (Autonomy{Ultracode: "sometimes"}).Validate(); err == nil {
+		t.Error("ultracode: sometimes was accepted")
+	}
+}

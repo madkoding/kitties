@@ -3333,6 +3333,7 @@ test("how long the kitties keep at a task on their own: checked, saved and kept"
   await expect(box).toContainText("autonomy.parallel_handovers");
   await box.locator("#auto-parallel").fill("3");
   await box.locator("#auto-lead-summary").fill("18:00");
+  await box.locator("#auto-ultracode").check();
   await box.getByTestId("autonomy-save").click();
   await expect(box.getByText("Saved.")).toBeVisible();
   await box.scrollIntoViewIfNeeded();
@@ -3345,6 +3346,8 @@ test("how long the kitties keep at a task on their own: checked, saved and kept"
   await expect(box.locator("#auto-stand-ins")).toHaveValue("2");
   await expect(box.locator("#auto-parallel")).toHaveValue("3");
   await expect(box.locator("#auto-lead-summary")).toHaveValue("18:00");
+  await expect(box.locator("#auto-ultracode")).toBeChecked();
+  await box.locator("#auto-ultracode").uncheck();
   await box.locator("#auto-parallel").fill("");
   await box.locator("#auto-lead-summary").fill("");
   await box.locator("#auto-follow-ups").fill("");
@@ -3420,6 +3423,41 @@ test("the guardrails of the kitties that answer other people: safe defaults, kep
   await mark.click();
   await page.getByRole("button", { name: "Take them off" }).click();
   await expect(mark).toHaveAttribute("aria-pressed", "false");
+});
+
+test("ultracode: turned on in a chat with its price said, asked for in one message, reviewed answers", async ({
+  page,
+}) => {
+  const created = await page.request.post(`${GATEWAY}/v1/chats`, {
+    headers: { Authorization: "Bearer e2e-token" },
+    data: { members: ["luna"], title: "Release week" },
+  });
+  const chat = ((await created.json()) as { chat: { id: string } }).chat.id;
+  await open(page, `#chat/${chat}`);
+  const box = page.getByTestId("composer").locator("textarea");
+  const sw = page.getByTestId("chat-ultracode");
+  await expect(sw).toHaveAttribute("aria-pressed", "false");
+  // One message asks for it: its answer is reviewed, and the chat stays as it was.
+  await box.fill("/ultracode plan the release");
+  await box.press("Enter");
+  await expect(page.locator(".msg.user .text")).toHaveText("plan the release");
+  await expect(page.getByTestId("review-note")).toContainText("Reviewed by 3 readers");
+  await expect(sw).toHaveAttribute("aria-pressed", "false");
+  // The switch turns it on for the chat, and says what it costs.
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-pressed", "true");
+  await expect(sw).toContainText("ultracode");
+  await expect(page.getByTestId("note")).toContainText("spends many more tokens");
+  await shot(page, "88-ultracode");
+  // The command does the same, without a message in the chat.
+  await box.fill("/ultracode off");
+  await box.press("Enter");
+  await expect(sw).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("note")).toBeHidden();
+  await expect(page.locator(".msg.user")).toHaveCount(1);
+  await page.request.delete(`${GATEWAY}/v1/chats/${chat}`, {
+    headers: { Authorization: "Bearer e2e-token" },
+  });
 });
 
 test("a kitty's desktop wears the theme picked in its drawer", async ({ page }) => {

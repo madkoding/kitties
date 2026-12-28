@@ -28,6 +28,7 @@
 | `POST /v1/chats/{id}/proposal` `{accept}` | answer the description a kitty proposed (`proposal: {description, by, at}` on the chat): `true` takes it (the old one goes to `descriptions`, the last 10 with `by` and `at`), `false` dismisses it and the kitties wait 10 turns before proposing again (409 when none waits) |
 | `POST /v1/chats/{id}/members` · `DELETE /v1/chats/{id}/members/{ref}` | who is in the group |
 | `PUT /v1/chats/{id}/keep` `{keep}` | keep a hand-over thread (it stays and is listed) or let it go (deleted `autonomy.handover_keep` after its work ended); 400 for a thread that is no hand-over |
+| `PUT /v1/chats/{id}/ultracode` `{on}` | turn [ultracode](AUTONOMY.md#ultracode-more-eyes-on-a-task) on or off in a chat (its `ultracode`; `reviewing` is how many readers are at work, and a reviewed turn has `review: {readers, open, late, missed}`); 400 for a chat with other people, a scheduled task's or a hand-over thread. A message that opens with `/ultracode`, or has the word, asks for it once |
 | `POST /v1/chats/{id}/messages` `{text, files: [{name, mime, data}]}` | send a message; returns the kitties' turns (a desktop task goes on in the background: poll the chat). `files` is optional, `data` is base64; up to 6 files and 20 MB in all, checked by their real type (a program is refused with 400, a body over the limit with 413). The turn lists them in `attachments` |
 | `GET /v1/chats/{id}/files/{file}`         | a file of the chat: a picture inline, anything else as a download |
 | `POST /v1/chats/{id}/cancel` · `GET /v1/chats/{id}/shots/{name}` | stop a task; a step's screenshot |
@@ -47,7 +48,7 @@
 | `GET/POST /v1/memory/shared` · `PUT/DELETE /v1/memory/shared/{id}` | the notes every kitty knows |
 | `POST /v1/chats/{id}/turns/{index}/feedback` `{rating, note}` | a thumb under an answer |
 | `PUT /v1/settings/notify` · `POST /v1/settings/notify/test` · `POST …/notify/digest` | where and when kitties tell you; a test; the daily summary now |
-| `PUT /v1/settings/autonomy` | `{"follow_ups": "10m 30m 2h", "brain_wait": "30m", "stand_ins": "3", "lead_limits": "ask", "parallel_handovers": "4", "lead_summary": "18:00", "handover_keep": "72h"}`: how long the kitties keep at a task on their own (empty: defaults, `off`: none) |
+| `PUT /v1/settings/autonomy` | `{"follow_ups": "10m 30m 2h", "brain_wait": "30m", "stand_ins": "3", "lead_limits": "ask", "parallel_handovers": "4", "lead_summary": "18:00", "handover_keep": "72h", "ultracode": "on"}`: how long the kitties keep at a task on their own (empty: defaults, `off`: none) |
 | `GET /v1/chats/{id}/turns/{n}/replay.gif` · `POST …/turns/{n}/help` `{text, secret, enter, save}` | a task as an animated GIF; the person's answer to a kitty that asked for help (a secret is typed on its desktop, not told) |
 | `GET /v1/vault` · `PUT/DELETE /v1/vault/{name}` `{value, kitties}` | the secrets a kitty may type: names and who may use them, never values |
 | `GET /v1/kitties/{ref}/desktop` · `POST …/backup` · `POST …/update` | its desktop's image and whether a newer one waits, the backup of its cookies, sessions and passwords, and moving it to the newest image |

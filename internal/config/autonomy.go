@@ -17,6 +17,7 @@ import (
 //	  parallel_handovers: 4    # hand-overs of one reply that run at the same time (1 to 16); "off": one at a time
 //	  lead_summary: "18:00"    # the lead sums its Reports thread up every day at this time; empty: never
 //	  handover_keep: 72h       # how long a thread between two kitties stays after its hand-over ended; "off": always
+//	  ultracode: on            # new chats start with ultracode: the work is shared and reviewed, for many more tokens; off (default)
 //
 // Empty takes the defaults.
 type Autonomy struct {
@@ -35,6 +36,15 @@ type Autonomy struct {
 	// HandOverKeep is how long the thread between two kitties stays after its hand-over ended
 	// (the answer stays in the chat that asked); empty: the default; off: they all stay.
 	HandOverKeep string `yaml:"handover_keep" json:"handover_keep,omitempty"`
+	// Ultracode is whether new chats start with ultracode (chat/ultracode.go): on, or off (the
+	// default). Each chat turns it on or off for itself.
+	Ultracode string `yaml:"ultracode" json:"ultracode,omitempty"`
+}
+
+// UltracodeOn reports whether new chats start with ultracode.
+func (a Autonomy) UltracodeOn() bool {
+	s := strings.ToLower(strings.TrimSpace(a.Ultracode))
+	return s == "on" || s == "true"
 }
 
 // maxKeep is the longest a hand-over thread may be set to stay: 90 days.
@@ -134,6 +144,9 @@ func (a Autonomy) Validate() error {
 		if _, err := time.Parse("15:04", s); err != nil {
 			return fmt.Errorf("autonomy.lead_summary: %q is not a time of day like 18:00 (or empty)", s)
 		}
+	}
+	if s := strings.ToLower(strings.TrimSpace(a.Ultracode)); s != "" && s != "false" && !off(s) && !a.UltracodeOn() {
+		return fmt.Errorf("autonomy.ultracode: %q is not on or off", a.Ultracode)
 	}
 	switch strings.ToLower(strings.TrimSpace(a.LeadLimits)) {
 	case "", "auto", "ask":

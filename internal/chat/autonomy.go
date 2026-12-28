@@ -187,7 +187,7 @@ func (s *Service) goalChat(g agenda.Goal, k *kitty.Kitty) (string, error) {
 		}
 	}
 	s.mu.RUnlock()
-	sess, err := s.Create(g.Title, []string{k.ID})
+	sess, err := s.create(g.Title, []string{k.ID}, false)
 	if err != nil {
 		return "", err
 	}
@@ -332,7 +332,7 @@ func (s *Service) delegationChat(from, to *kitty.Kitty, depth int) (string, erro
 		}
 	}
 	s.mu.RUnlock()
-	sess, err := s.Create(from.Name+" → "+to.Name, []string{to.ID})
+	sess, err := s.create(from.Name+" → "+to.Name, []string{to.ID}, false)
 	if err != nil {
 		return "", err
 	}

@@ -37,6 +37,8 @@ import Sidebar, { moodOf } from "./Sidebar";
 import PixelCat from "./PixelCat";
 import { cycleMode } from "./theme";
 import { t } from "./i18n";
+import { UltracodeSwitch, ultracodeCost } from "./UltracodeSwitch";
+import { takesUltracode, ultracodeCommand, ultracodeText } from "./ultracode";
 import { UpdateModal, skippedVersion, useUpdateNews } from "./Updates";
 import { DesktopUpdatesModal, useDesktopNews } from "./DesktopUpdates";
 
@@ -442,13 +444,33 @@ export default function App() {
     setSidebar(false);
   };
 
+  // switchUltracode turns ultracode on or off in a chat, and says what it costs when it is on.
+  const switchUltracode = async (chat: Session, on: boolean) => {
+    try {
+      const s = await api.setUltracode(chat.id, on);
+      if (current) {
+        setSession(s);
+      } else {
+        setDrawerSession(s);
+      }
+      setNote(on ? ultracodeCost() : "");
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+
   const send = async (text: string, files: File[] = []) => {
     if (!chatNow) {
       return;
     }
+    const turnOn = files.length === 0 ? ultracodeCommand(text, !!chatNow.ultracode) : null;
+    if (turnOn !== null) {
+      await switchUltracode(chatNow, turnOn);
+      return;
+    }
     setPendingFrom((chatNow.turns || []).length);
     // A message of files alone shows their names until the chat has it.
-    setPending(text || files.map((f) => f.name).join(", "));
+    setPending(ultracodeText(text) || files.map((f) => f.name).join(", "));
     setError("");
     let failed = "";
     try {
@@ -754,6 +776,9 @@ export default function App() {
               <IconShield size={session.exposed ? 10 : 14} />
               {session.exposed && <span>{t("guarded")}</span>}
             </button>
+          )}
+          {session && takesUltracode(session) && (
+            <UltracodeSwitch session={session} onSwitch={(on) => switchUltracode(session, on)} />
           )}
           {members.map((k) => (
             <span
