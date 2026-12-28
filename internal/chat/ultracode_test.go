@@ -307,11 +307,11 @@ func TestUltracodeKeepsTheBudgets(t *testing.T) {
 	s.SetBudget(store)
 	ana, _ := s.fleet.Get("ana")
 	ana.Limits.DayTokens = 4
-	if said := s.freshEyes(context.Background(), ana, e, &ultra{}, "x", "y"); said == "" {
+	if _, err := s.freshEyes(context.Background(), ana, e, &ultra{}, "x", "y"); err != nil {
 		t.Error("there are tokens left")
 	}
 	store.AddTokens(ana.ID, 100)
-	if s.freshEyes(context.Background(), ana, e, &ultra{}, "x", "y") != "" ||
+	if _, err := s.freshEyes(context.Background(), ana, e, &ultra{}, "x", "y"); !errors.Is(err, errSpent) ||
 		s.reviewAnswer(context.Background(), sess.ID, ana, e, &ultra{asked: true}, "It is 42.", Turn{}) != "" {
 		t.Error("a review went past the day's tokens")
 	}
