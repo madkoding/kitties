@@ -1602,6 +1602,155 @@ html[data-motion="off"] .cat-spark {
   cursor: pointer;
   list-style: none;
 }
+.review-open > summary::after {
+  content: "▸";
+  color: var(--t3);
+}
+.review-open[open] > summary::after {
+  content: "▾";
+}
+/* What each reader of an answer did (Readers.tsx): under the answer, or live while they read. */
+.readers {
+  margin-top: 0.375rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid rgb(var(--ov-rgb) / 0.12);
+  border-radius: var(--radius-cut);
+  font-size: 0.8125rem;
+  color: var(--t2);
+}
+.readers h4 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--t3);
+}
+.readers > h4:first-child,
+.readers > section:first-child > h4 {
+  margin-top: 0;
+}
+.readers ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.readers-live {
+  width: min(100%, 44rem);
+  padding: 0.5rem 0.75rem;
+  background: rgb(var(--bg-rgb) / 0.9);
+  border: 1px solid rgb(var(--accent-rgb) / 0.3);
+  border-radius: var(--radius-cut);
+}
+.readers-live .readers {
+  padding: 0;
+  border: 0;
+}
+.readers-live > summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: var(--t3);
+}
+.reader {
+  padding: 0.25rem 0;
+}
+.reader-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.reader-row .spinner {
+  flex: none;
+  align-self: center;
+}
+.reader-mark {
+  flex: none;
+  width: 0.75rem;
+  text-align: center;
+  color: var(--t3);
+}
+.reader.is-done .reader-mark {
+  color: var(--c-green);
+}
+.reader.has-found .reader-mark {
+  color: var(--c-amber);
+}
+.reader.is-failed .reader-mark {
+  color: var(--c-red);
+}
+.reader.is-waiting {
+  opacity: 0.6;
+}
+.reader-name {
+  flex: none;
+  color: var(--t1);
+}
+.reader-how {
+  flex: 1;
+  min-width: 0;
+  color: var(--t3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader.is-failed .reader-how {
+  white-space: normal;
+}
+.reader-cost {
+  display: flex;
+  flex: none;
+  gap: 0.625rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--t3);
+}
+.reader-said,
+.readers .reader-found {
+  margin: 0.25rem 0 0.25rem 1.25rem;
+}
+.reader-said {
+  color: var(--t3);
+}
+.reader-found > li {
+  padding: 0.125rem 0 0.125rem 0.625rem;
+  border-left: 2px solid rgb(var(--ov-rgb) / 0.18);
+  overflow-wrap: anywhere;
+}
+.reader-found > li + li {
+  margin-top: 0.25rem;
+}
+.reader-found > .is-open,
+.reader-found > .is-back {
+  border-left-color: var(--c-amber);
+}
+.reader-found > .is-fell .reader-text {
+  text-decoration: line-through;
+  color: var(--t3);
+}
+.reader-why {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--t3);
+}
+@media (max-width: 640px) {
+  .reader-row {
+    position: relative;
+    flex-wrap: wrap;
+    padding-left: 1.25rem;
+  }
+  .reader-row > .spinner,
+  .reader-mark {
+    position: absolute;
+    left: 0;
+  }
+  .reader-row > .spinner {
+    top: 0.25rem;
+  }
+  .reader-how {
+    flex-basis: 40%;
+  }
+  .reader-cost {
+    flex-basis: 100%;
+  }
+}
 .review-open > ul {
   margin: 0.375rem 0 0 1.5rem;
   list-style: disc;

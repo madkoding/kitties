@@ -8,7 +8,9 @@ import { actionLabel, plainError } from "./friendly";
 import { gatewayText } from "./gatewayText";
 import { t } from "./i18n";
 import { splitQuote } from "./quote";
+import ReadersPanel from "./Readers";
 import { ReviewNote } from "./UltracodeSwitch";
+import { reviewStage } from "./ultracode";
 import { useAllSteps, useTechDetails } from "./prefs";
 import PixelCat, { type Mood } from "./PixelCat";
 import ConnectorLogo from "./ConnectorLogo";
@@ -786,6 +788,30 @@ function StepsFold({
   );
 }
 
+// ThinkingLine says what the chat waits for before the answer: the readers of an ultracode review,
+// the one that refutes, the kitty with what they found, or the kitty thinking.
+function ThinkingLine({ session }: { session: Session }) {
+  const n = session.reviewing ?? 0;
+  const stage = reviewStage(session.readers ?? []);
+  if (stage === "refuting") {
+    return (
+      <span data-testid="reviewing">
+        {t("Another reader is trying to refute what they found…")}
+      </span>
+    );
+  }
+  if (n > 0) {
+    return (
+      <span data-testid="reviewing">
+        {n === 1
+          ? t("1 reader is reviewing the answer…")
+          : t("{n} readers are reviewing the answer…", { n })}
+      </span>
+    );
+  }
+  return <>{stage === "fixing" ? t("going over what the readers found…") : t("thinking…")}</>;
+}
+
 function TurnCard({
   turn,
   index,
@@ -875,7 +901,9 @@ function TurnCard({
       )}
       {turn.kitty &&
         turn.limits?.map((l, i) => <LimitNote key={i} kitty={turn.kitty!} limit={l} />)}
-      {turn.review && !turn.working && <ReviewNote review={turn.review} />}
+      {turn.review && !turn.working && (
+        <ReviewNote review={turn.review} helped={turn.delegations} />
+      )}
       {tech && turn.detail && (
         <pre class="tech-detail" data-testid="turn-detail">
           {turn.detail}
@@ -1256,18 +1284,17 @@ export default function Conversation({
                   </span>
                 ) : (
                   <span class="working-line !mt-0">
-                    <span class="spinner" />{" "}
-                    {session.reviewing ? (
-                      <span data-testid="reviewing">
-                        {t("{n} readers are reviewing the answer…", { n: session.reviewing })}
-                      </span>
-                    ) : (
-                      t("thinking…")
-                    )}
+                    <span class="spinner" /> <ThinkingLine session={session} />
                   </span>
                 )}
               </div>
             </>
+          )}
+          {session.readers && session.readers.length > 0 && (
+            <details class="readers-live" open data-testid="readers-live">
+              <summary>{t("What each reader is doing")}</summary>
+              <ReadersPanel readers={session.readers} />
+            </details>
           )}
           <FollowButton follow={follow} />
           {session &&

@@ -334,9 +334,15 @@ export interface Turn {
   looks?: { shots?: number; shot_tokens?: number; reads?: number; read_tokens?: number };
   // ultracode says the message asked for it; review is how the reviews of this answer went: the
   // readers that went over it, what they found that was left as it is, and whether the work changed
-  // after the last one (late) or none could finish (missed).
+  // after the last one (late) or none could finish (missed). log is what each reader did.
   ultracode?: boolean;
-  review?: { readers: number; open?: string[]; late?: boolean; missed?: boolean };
+  review?: {
+    readers: number;
+    open?: string[];
+    late?: boolean;
+    missed?: boolean;
+    log?: Reader[];
+  };
 }
 
 export interface Session {
@@ -379,9 +385,11 @@ export interface Session {
   // calling are the connector calls running right now for this chat ("calling Jira…").
   calling?: Calling[];
   // ultracode has the kitties of the chat share each task and their answers reviewed; reviewing is
-  // how many readers are at work on an answer right now.
+  // how many readers are at work on an answer right now, and readers what each did on it so far
+  // (its turn keeps them when it is given).
   ultracode?: boolean;
   reviewing?: number;
+  readers?: Reader[];
   // dismissed are delegates the person took off the chat.
   dismissed?: string[];
   // kind is what the thread is: a chat, a scheduled task's (goal) or a hand-over between two
@@ -444,6 +452,25 @@ export interface Calling {
   action?: string;
   detail?: string;
   since: string;
+}
+
+// Reader is one reader of an ultracode review: what it looks for, how it is doing, and what it
+// found with what became of it ("fell" was refuted, "left" is over the limit of a review). checks
+// and fell are of the one that refutes: the findings it was given and the ones it proved wrong.
+export interface Reader {
+  kitty: string;
+  round: number;
+  looks: "correctness" | "completeness" | "safety" | "refute";
+  state: "waiting" | "reading" | "done" | "failed";
+  since?: string;
+  until?: string;
+  usage?: { input: number; output: number };
+  found?: { text: string; verdict?: "stands" | "fell" | "left"; why?: string }[];
+  checks?: number;
+  fell?: number;
+  // said is what one that reported nothing answered, when it was more than "none".
+  said?: string;
+  error?: string;
 }
 
 export interface Helper {

@@ -3441,7 +3441,30 @@ test("ultracode: turned on in a chat with its price said, asked for in one messa
   await box.fill("/ultracode plan the release");
   await box.press("Enter");
   await expect(page.locator(".msg.user .text")).toHaveText("plan the release");
-  await expect(page.getByTestId("review-note")).toContainText("Reviewed by 3 readers");
+  // While they read, the chat says what each reader looks for and how it is doing.
+  const live = page.getByTestId("readers-live");
+  const reader = (scope: Locator, looks: string) =>
+    scope.locator(`[data-testid="reader"][data-looks="${looks}"]`);
+  await expect(reader(live, "correctness")).toContainText("What is wrong");
+  await expect(reader(live, "correctness")).toHaveAttribute("data-state", "done");
+  await expect(reader(live, "safety")).toHaveAttribute("data-state", "reading");
+  await shot(page, "88-ultracode-readers");
+  await expect(page.getByTestId("reviewing")).toContainText("trying to refute");
+  await expect(reader(live, "refute")).toContainText("checking 1 finding…");
+  // With the answer they fold under it, and a click shows what each found and what fell.
+  const note = page.getByTestId("review-note");
+  await expect(note).toContainText("Reviewed by 4 readers");
+  await expect(live).toHaveCount(0);
+  await expect(note.getByTestId("readers")).toBeHidden();
+  await note.locator("summary").click();
+  await expect(note.getByTestId("reader")).toHaveCount(4);
+  await expect(reader(note, "safety")).toContainText("nothing found");
+  await expect(reader(note, "safety")).toContainText("tokens");
+  await expect(reader(note, "refute")).toContainText("1 of 1 refuted");
+  const found = reader(note, "completeness").getByTestId("reader-finding");
+  await expect(found).toContainText("the plan gives no date");
+  await expect(found).toContainText("refuted");
+  await expect(found).toContainText("the request asks how to split the work");
   await expect(sw).toHaveAttribute("aria-pressed", "false");
   // The switch turns it on for the chat, and says what it costs.
   await sw.click();
@@ -3458,6 +3481,69 @@ test("ultracode: turned on in a chat with its price said, asked for in one messa
   await page.request.delete(`${GATEWAY}/v1/chats/${chat}`, {
     headers: { Authorization: "Bearer e2e-token" },
   });
+});
+
+test("the readers of an answer: who helped, what stood in each review and what could not finish", async ({
+  page,
+}) => {
+  const at = (s: number) => new Date(Date.UTC(2026, 0, 2, 3, 4, s)).toISOString();
+  const read = (round: number, looks: string, more: object = {}) => ({
+    kitty: "mimi",
+    round,
+    looks,
+    state: "done",
+    since: at(0),
+    until: at(12),
+    usage: { input: 4100, output: 120 },
+    ...more,
+  });
+  const why = "the third bill of the record says so";
+  const stands = { text: "the total is 40, the record says 42", verdict: "stands", why };
+  const review = {
+    readers: 7,
+    open: ["the total has no currency"],
+    log: [
+      read(1, "correctness", { found: [stands] }),
+      read(1, "completeness", { said: "Every part of the request is there." }),
+      read(1, "safety", { state: "failed", usage: undefined, error: "it gave no answer" }),
+      read(1, "refute", { checks: 1 }),
+      read(2, "correctness"),
+      read(2, "completeness", {
+        found: [{ text: "the total has no currency", verdict: "stands" }],
+      }),
+      read(2, "safety"),
+      read(2, "refute", { checks: 1 }),
+    ],
+  };
+  await page.route(`**/v1/chats/${ids.delegated}`, async (route) => {
+    const body = (await (await route.fetch()).json()) as {
+      chat: { turns: { delegations?: unknown[]; review?: unknown }[] };
+    };
+    body.chat.turns.find((turn) => turn.delegations?.length)!.review = review;
+    await route.fulfill({ json: body });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/${Q}&lang=es#chat/${ids.delegated}`);
+  const note = page.getByTestId("review-note");
+  await expect(note).toContainText("queda 1 hallazgo abierto");
+  await note.locator("summary").click();
+  await expect(note.getByTestId("helped")).toContainText("luna");
+  await expect(note).toContainText("Primera revisión");
+  await expect(note).toContainText("Releída tras los cambios");
+  const found = note.getByTestId("reader-finding");
+  await expect(found.nth(0)).toContainText("devuelto al kitty");
+  await expect(found.nth(0)).toContainText(why);
+  await expect(found.nth(1)).toContainText("quedó abierto");
+  await expect(note.locator('[data-state="failed"]')).toContainText(
+    "no pudo terminar: no dio respuesta",
+  );
+  await expect(note).toContainText("Dijo: Every part of the request is there.");
+  // On a phone every row fits the width of the screen.
+  expect(
+    await note.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientWidth <= innerWidth),
+  ).toBe(true);
+  await note.scrollIntoViewIfNeeded();
+  await shot(page, "88-ultracode-reviews");
 });
 
 test("a kitty's desktop wears the theme picked in its drawer", async ({ page }) => {
