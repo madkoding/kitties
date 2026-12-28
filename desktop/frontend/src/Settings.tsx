@@ -1937,6 +1937,7 @@ function AutonomyForm({
   const [parallel, setParallel] = useState(view.autonomy?.parallel_handovers || "");
   const [summaryAt, setSummaryAt] = useState(view.autonomy?.lead_summary || "");
   const [handOverKeep, setHandOverKeep] = useState(view.autonomy?.handover_keep || "");
+  const [ultracode, setUltracode] = useState(view.autonomy?.ultracode === "on");
   const [msg, flash] = useFlash();
   const [err, setErr] = useState("");
   const save = async () => {
@@ -1951,6 +1952,7 @@ function AutonomyForm({
           parallel_handovers: parallel.trim(),
           lead_summary: summaryAt.trim(),
           handover_keep: handOverKeep.trim(),
+          ultracode: ultracode ? "on" : "",
         }),
       );
       flash(t("Saved."));
@@ -2018,6 +2020,20 @@ function AutonomyForm({
       <p class={HELP}>
         {t(
           "The lead may give a kitty more rounds, tokens or seconds per task (up to 500 rounds, 2M tokens, 2 hours). On: each lasting change waits in Approvals. What it gives for one task alone ends with the task.",
+        )}
+      </p>
+      <label class="flex items-center gap-2 mt-3 text-sm" for="auto-ultracode">
+        <input
+          id="auto-ultracode"
+          type="checkbox"
+          checked={ultracode}
+          onChange={(e) => setUltracode((e.target as HTMLInputElement).checked)}
+        />
+        {t("Start new chats with ultracode")}
+      </label>
+      <p class={HELP}>
+        {t(
+          "The kitties share each task, and other readers review the answer before you get it. It is slower and spends many more tokens. Each chat has its own switch, and writing ultracode in a message asks for it once.",
         )}
       </p>
       <label class={LABEL} for="auto-parallel">

@@ -601,7 +601,7 @@ func codeFor(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, chat.ErrNoFile):
 		return http.StatusNotFound
-	case errors.Is(err, chat.ErrEdit):
+	case errors.Is(err, chat.ErrEdit), errors.Is(err, chat.ErrNoUltracode):
 		return http.StatusBadRequest
 	case errors.Is(err, orchestrator.ErrNotFound), strings.HasPrefix(msg, "no such "):
 		return http.StatusNotFound
@@ -1135,7 +1135,13 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		}
 		files = append(files, attach.Upload{Name: f.Name, MIME: f.MIME, Data: data})
 	}
-	turns, err := s.chats.SendFiles(r.Context(), r.PathValue("id"), body.Text, files)
+	ctx := r.Context()
+	// This is where the person's own words come in: ultracode asked for in them counts.
+	text, asked := chat.UltracodeRequest(body.Text)
+	if asked {
+		ctx = chat.WithUltracode(ctx)
+	}
+	turns, err := s.chats.SendFiles(ctx, r.PathValue("id"), text, files)
 	if err != nil {
 		fail(w, codeFor(err), err)
 		return

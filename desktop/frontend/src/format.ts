@@ -146,6 +146,8 @@ export function stepSentence(action: string, args?: Record<string, unknown>): st
         : a.action === "status"
           ? t("Checked its machine")
           : t("Turned its machine on");
+    case "review":
+      return t("Other readers reviewed its answer");
     case "done":
       return t("Finished");
   }

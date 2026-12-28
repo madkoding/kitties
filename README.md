@@ -53,6 +53,9 @@ a desktop app and an Android app.
   delegation between kitties (the answer shows once, in the chat that asked; the thread between the
   two goes after 72 hours unless you keep it) and a journal of everything
   ([details](docs/AUTONOMY.md)).
+- **Ultracode.** For the tasks that must be right: the kitties share the work, and other readers review
+  the answer before you get it, for many more tokens. Off until you turn it on, in a chat or in one
+  message ([details](docs/AUTONOMY.md#ultracode-more-eyes-on-a-task)).
 - **A lead kitty.** Make one kitty the lead and it orchestrates the rest: it splits what you ask among
   them in tasks that stand on their own, gathers their answers into one report, and the others
   report to it and ask it their doubts; it asks you only what it cannot decide, so you talk with
