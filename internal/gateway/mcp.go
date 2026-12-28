@@ -341,6 +341,7 @@ func (s *Server) mcpTools(exec bool) []mcp.Tool {
 				}
 				return jsonResult(map[string]any{"chat": sess.ID, "keep": sess.Keep, "expires_at": sess.ExpiresAt})
 			}},
+		s.ultracodeTool(obj([]string{"id"}, map[string]any{"id": str("the chat's id"), "on": map[string]any{"type": "boolean", "description": "true turns it on (default), false off"}}), write),
 		{Name: "chat_create", Description: "Open a thread with some kitties (by name or id); with no members, with the lead kitty.",
 			InputSchema: obj(nil, map[string]any{"title": str("optional title"),
 				"members": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "kitty names or ids; empty for the lead kitty"}}),

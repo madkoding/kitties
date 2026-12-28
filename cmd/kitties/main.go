@@ -339,6 +339,7 @@ func (a *app) open(cmd string) error {
 	chats.SetStandIns(func() int { return fleet.Autonomy().StandInsOr(chat.DefaultStandIns) })
 	chats.SetLeadLimitsAsk(func() bool { return fleet.Autonomy().LeadLimitsAsk() })
 	chats.SetParallel(func() int { return fleet.Autonomy().ParallelOr(chat.DefaultParallel) })
+	chats.SetUltracodeDefault(func() bool { return fleet.Autonomy().UltracodeOn() })
 	chats.SetHandOverKeep(func() time.Duration { return fleet.Autonomy().HandOverKeepOr(chat.DefaultHandOverKeep) })
 	// The threads of goals removed before goals had a section of their own go back to the chats.
 	chats.TidyGoals(func(id string) bool { _, err := ag.Goal(id); return err == nil })
@@ -1099,7 +1100,10 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(a.out, "chat %s with %s. Type a message; /attach <file>... adds files to the next one; /quit ends it.\n", sess.ID, sess.Title)
+	fmt.Fprintf(a.out, "chat %s with %s. Type a message; /attach <file>... adds files to the next one; /ultracode has the work shared and reviewed; /quit ends it.\n", sess.ID, sess.Title)
+	if sess.Ultracode {
+		fmt.Fprintln(a.out, ultracodeOn)
+	}
 	if sess.Group() {
 		fmt.Fprintln(a.out, "(@name sends the message to one kitty; otherwise every kitty answers in turn)")
 	}
@@ -1118,6 +1122,8 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 			continue
 		case line == "/quit" || line == "/exit":
 			return nil
+		case a.ultracodeLine(sess.ID, line):
+			continue
 		case line == "/attach" || strings.HasPrefix(line, "/attach "):
 			// The files wait for the next message; the person's own paths, read as the person.
 			for _, path := range strings.Fields(strings.TrimPrefix(line, "/attach")) {
@@ -1132,7 +1138,12 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 			continue
 		}
 		// The files go once: a message that was refused with them is sent again without a bad one.
-		turns, err := a.chats.SendFiles(ctx, sess.ID, line, files)
+		text, asked := chat.UltracodeRequest(line)
+		msgCtx := ctx
+		if asked {
+			msgCtx = chat.WithUltracode(ctx)
+		}
+		turns, err := a.chats.SendFiles(msgCtx, sess.ID, text, files)
 		files = nil
 		if err != nil {
 			fmt.Fprintf(a.err, "kitties: %v\n", err)
@@ -1151,6 +1162,7 @@ func (a *app) cmdChat(ctx context.Context, args []string) error {
 					fmt.Fprintf(a.out, "  [%s: done]\n", c.Name)
 				}
 			}
+			printReview(a.out, t.Review)
 			working = working || t.Working
 		}
 		if working {
@@ -1212,6 +1224,7 @@ func (a *app) followTask(ctx context.Context, id string) {
 				if idx := strings.LastIndex(t.Text, "\n\n"); idx >= 0 {
 					fmt.Fprintf(a.out, "\n%s: %s\n", t.From, t.Text[idx+2:])
 				}
+				printReview(a.out, t.Review)
 			}
 			finished[i] = true
 		}

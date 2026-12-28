@@ -96,7 +96,7 @@ func (s *Service) ReportsChat(lead *kitty.Kitty) (string, error) {
 		}
 	}
 	s.mu.RUnlock()
-	sess, err := s.Create(ReportsTitle, []string{lead.ID})
+	sess, err := s.create(ReportsTitle, []string{lead.ID}, false)
 	if err != nil {
 		return "", err
 	}
