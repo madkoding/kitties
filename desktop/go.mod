@@ -3,7 +3,7 @@ module github.com/madkoding/kitties/desktop
 go 1.26.12
 
 require (
-	github.com/wailsapp/wails/v2 v2.17.2
+	github.com/wailsapp/wails/v2 v2.17.6
 	rsc.io/qr v0.2.0
 )
 
